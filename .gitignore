@@ -21,3 +21,4 @@ controller/.venv/
 __pycache__/
 *.pyc
 *.blend1
+webpage/dist-editor/

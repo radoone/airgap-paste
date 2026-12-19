@@ -32,7 +32,7 @@ for the circuit, component limits and routing/cut lengths.
 2. Connect the XIAO with a data-capable USB-C cable.
 3. Run `./pio run -t upload` in this directory. If upload cannot find the device, hold BOOT, tap RESET, release BOOT, and upload again.
 4. Open the web app in Chrome or Edge from HTTPS or `localhost` and select **Connect AirGap Paste**.
-5. When connecting a new browser for the first time, the LED blinks rapidly (5 Hz); tap the BOOT or D1 button within 30 seconds to pair. The device and browser remember each other automatically.
+5. When connecting a new browser for the first time, the LED blinks rapidly (5 Hz); hold SEND for two seconds and release within 30 seconds. Pair only in a trusted environment. Browser pairing is temporary unless explicitly remembered. Tap SEND within 60 seconds after READY to type. Tap again to abort.
 6. To clear all paired browsers from the device, hold the button for 5 seconds.
 
 The USB port becomes a HID keyboard after firmware startup. Uploading a later build can require manually entering bootloader mode because the same native USB connection is being used for HID.

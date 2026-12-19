@@ -1,3 +1,4 @@
+#include "confirmation.h"
 #include <Arduino.h>
 #include <NimBLEDevice.h>
 #include <Preferences.h>
@@ -98,6 +99,7 @@ TypingEngine typingEngine;
 std::array<uint8_t, 16> challenge{};
 bool connected = false;
 bool authenticated = false;
+uint32_t readyAt = 0;
 uint32_t lastAuthenticatedActivity = 0;
 DebouncedButton externalButton{kExternalSendPin};
 DebouncedButton bootButton{kBootSendPin};
@@ -262,8 +264,8 @@ bool isSafePayload(const std::string &value, bool textMode, KeyboardTarget keybo
 
 void notify(const std::string &message) {
   if (!connected || txCharacteristic == nullptr) return;
-  txCharacteristic->setValue(message);
-  txCharacteristic->notify();
+  // Send directly so PAIR_OK3 never remains as a readable characteristic value.
+  txCharacteristic->notify(reinterpret_cast<const uint8_t *>(message.data()), message.size());
 }
 
 void fail(const std::string &code, const std::string &detail) {
@@ -305,7 +307,8 @@ void enqueueCommand(const std::string &command) {
 
 class RxCallbacks final : public NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic *characteristic, NimBLEConnInfo &) override {
-    enqueueCommand(characteristic->getValue());
+    const std::string frame = characteristic->getValue();
+    if (!frame.empty() && frame.front() != '_') enqueueCommand(frame);
   }
 };
 
@@ -437,7 +440,7 @@ void handleQueue(const std::vector<std::string> &parts) {
     notify("ERR BUSY Device is currently typing");
     return;
   }
-  if (parts.size() != 6 || parts[1].size() != 8 || parts[3].size() != 64 ||
+  if (parts.size() != 6 || !isLowerHex(parts[1], 8) || !isLowerHex(parts[3], 64) ||
       (parts[4] != "command" && parts[4] != "text") ||
       (parts[5] != "ascii" && parts[5] != "linux" && parts[5] != "macos" && parts[5] != "windows")) {
     fail("QUEUE_FORMAT", "Expected QUEUE id length sha256 [command|text] [ascii|linux|macos|windows]");
@@ -500,12 +503,14 @@ void handleCommit(const std::vector<std::string> &parts) {
     return;
   }
   transfer.ready = true;
+  readyAt = millis();
   deviceState = DeviceState::kReady;
   notify("READY " + transfer.id);
 }
 
 void processCommand(const std::string &command) {
   if (command == "__OVERFLOW__") {
+    resetSession();
     fail("QUEUE_OVERFLOW", "Command buffer overflow");
     return;
   }
@@ -521,6 +526,10 @@ void processCommand(const std::string &command) {
   }
   const auto parts = split(command);
   if (parts.empty()) return;
+  if (deviceState == DeviceState::kReady && parts[0] != "PING" && parts[0] != "UNPAIR") {
+    fail("LOCKED", "Queued transfer cancelled after unexpected command");
+    return;
+  }
   if (parts[0] == "HELLO3") handleHello(parts);
   else if (parts[0] == "PAIR3") handlePair(parts);
   else if (parts[0] == "UNPAIR") handleUnpair(parts);
@@ -805,7 +814,11 @@ void loop() {
   const ButtonEvents extEvents = pollButton(externalButton);
   const ButtonEvents bootEvents = pollButton(bootButton);
   const bool anyPressedDown = extEvents.pressedDown || bootEvents.pressedDown;
-  const bool anyShortReleased = extEvents.shortReleased || bootEvents.shortReleased;
+  const auto confirmed = [&](uint32_t since, bool pairing) {
+    const uint32_t now = millis();
+    return (extEvents.shortReleased && confirmsRequest(externalButton.pressedAt, now, since, pairing)) ||
+           (bootEvents.shortReleased && confirmsRequest(bootButton.pressedAt, now, since, pairing));
+  };
   const bool anyHeld5s = extEvents.held5s || bootEvents.held5s;
 
   if (anyHeld5s) {
@@ -827,7 +840,7 @@ void loop() {
       pendingPairClientId.clear();
       deviceState = connected ? DeviceState::kConnected : DeviceState::kAdvertising;
       fail("PAIR_TIMEOUT", "Pairing timed out without button confirmation");
-    } else if (anyShortReleased) {
+    } else if (confirmed(pairingStartedAt, true)) {
       std::array<uint8_t, 16> tokenBytes{};
       esp_fill_random(tokenBytes.data(), tokenBytes.size());
       const std::string token = hexEncode(tokenBytes.data(), tokenBytes.size());
@@ -850,8 +863,13 @@ void loop() {
       clientNonce.clear();
       notify("PAIR_OK3 " + token + " " + deviceNonce + " " + hexEncode(proof.data(), proof.size()));
     }
-  } else if (deviceState == DeviceState::kReady && anyShortReleased) {
-    startTyping();
+  } else if (deviceState == DeviceState::kReady) {
+    if (readyExpired(millis(), readyAt)) {
+      std::fill(transfer.payload.begin(), transfer.payload.end(), 0);
+      fail("EXPIRED", "Confirmation expired. Review and queue again.");
+    } else if (confirmed(readyAt, false)) {
+      startTyping();
+    }
   } else if (deviceState == DeviceState::kTyping) {
     if (anyPressedDown) {
       fail("ABORTED", "Typing cancelled on device");

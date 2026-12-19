@@ -1,3 +1,4 @@
+import { clearSavedPairing as resetKeys } from "./pairing";
 import { createHash, createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AIRGAP_RX_UUID, WebBluetoothTransport, getOrCreateClientId, getSavedPairingToken, savePairingToken, type TransferPayload } from "./transport";
@@ -88,7 +89,7 @@ function peripheral(options: { badProof?: boolean; replayProof?: string; earlyTy
 const active: WebBluetoothTransport[] = [];
 afterEach(() => {
   active.splice(0).forEach(transport => transport.disconnect());
-  localStorage.clear();
+  resetKeys(); localStorage.clear();
   vi.useRealTimers();
 });
 
@@ -227,5 +228,17 @@ describe("Web Bluetooth protocol", () => {
     await rejected;
     expect(fake.device.gatt.connected).toBe(false);
     expect(fake.transport.getState()).toBe("error");
+  });
+
+  it("expires a ready transfer after 60 seconds without persisting the key", async () => {
+    vi.useFakeTimers();
+    const fake = peripheral({});
+    await fake.transport.connect();
+    expect(localStorage.getItem("airgap_pairing_token")).toBeNull();
+    await fake.transport.queue(payload("example"));
+    const rejected = expect(fake.transport.confirm()).rejects.toThrow("timeout");
+    await vi.advanceTimersByTimeAsync(60_001);
+    await rejected;
+    expect(fake.device.gatt.connected).toBe(false);
   });
 });

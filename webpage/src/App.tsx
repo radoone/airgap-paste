@@ -1,4 +1,4 @@
-import { FormEvent, lazy, Suspense, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import CookieConsent, { getCookieConsentValue, resetCookieConsentValue } from "react-cookie-consent";
 import {
   ArrowDownRight,
@@ -33,7 +33,7 @@ type FormStatus = "idle" | "submitting" | "success" | "error";
 
 const waitlistEndpoint = import.meta.env.VITE_WAITLIST_ENDPOINT || "/waitlist";
 const analyticsConsentCookie = "airgap-analytics-consent";
-const EditorApp = lazy(() => import("./EditorApp"));
+const editorUrl = import.meta.env.DEV ? "/editor.html" : "https://airgap-paste-editor.web.app/";
 
 function WaitlistForm({ compact = false }: { compact?: boolean }) {
   const [status, setStatus] = useState<FormStatus>("idle");
@@ -100,12 +100,12 @@ function WaitlistForm({ compact = false }: { compact?: boolean }) {
       <input ref={emailRef} id={compact ? "email-bottom" : "email-hero"} name="email" type="email" autoComplete="email" placeholder="you@company.com" required />
       <input className="trap-field" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <button type="submit" disabled={status === "submitting"}>
-        {status === "submitting" ? <CircleNotch className="spin" size={20} /> : compact ? "Join Batch 1 Waitlist" : "Get Early Access"}
+        {status === "submitting" ? <CircleNotch className="spin" size={20} /> : compact ? "Join waitlist" : "Get Early Access"}
         {status !== "submitting" && <ArrowRight size={18} weight="bold" />}
       </button>
       <label className="consent">
         <input name="consent" type="checkbox" required />
-        <span>I agree to receive Batch 1 production updates and early-bird discount access.</span>
+        <span>I agree to receive prototype updates and launch pricing by email.</span>
       </label>
       <p className={`form-message form-message--${status}`} role="status" aria-live="polite">{message}</p>
     </form>
@@ -116,6 +116,14 @@ function LandingPage() {
   const [isProductPreviewOpen, setIsProductPreviewOpen] = useState(false);
   const [cookieBannerRevision, setCookieBannerRevision] = useState(0);
   const [interactiveStep, setInteractiveStep] = useState<0 | 1 | 2 | 3>(0);
+  const [typed, setTyped] = useState(0);
+  const example = "systemctl status nginx";
+  useEffect(() => {
+    if (interactiveStep !== 2) return;
+    if (typed >= example.length) { setInteractiveStep(3); return; }
+    const timer = window.setTimeout(() => setTyped(n => n + 1), 65);
+    return () => clearTimeout(timer);
+  }, [interactiveStep, typed]);
   const closePreviewRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -152,34 +160,35 @@ function LandingPage() {
         <nav aria-label="Primary navigation">
           <a href="#workflow">How it works</a>
           <a href="#use-cases">Use cases</a>
-          <a href="#specs">Specs</a>
+          <a href="#specs">Compatibility</a>
           <a href="#safety">Safety</a>
           <a href="#faq">FAQ</a>
         </nav>
-        <a className="nav-cta" href="/app">Try the prototype <ArrowDownRight size={16} /></a>
+        <a className="nav-cta" href={editorUrl}>Open editor <ArrowDownRight size={16} /></a>
       </header>
 
       <section id="top" className="hero section-shell">
         <div className="hero-copy">
-          <p className="eyebrow"><span /> Production Batch 1 · Early Access</p>
-          <h1>Send text to any isolated computer. No retyping.</h1>
-          <p className="hero-lede">AirGap Paste is a pocket-sized Bluetooth hardware bridge. Review commands, keys, or scripts on your phone or laptop, then press SEND; it types into any computer, VM console, or terminal as a standard USB keyboard.</p>
+          <p className="eyebrow"><span /> Working prototype · Early access</p>
+          <h1>Paste where <span>Ctrl+V</span> doesn’t work.</h1>
+          <p className="hero-lede">Plug AirGap Paste into the other computer’s USB port. Send text from your phone or laptop over Bluetooth. Tap SEND and it types like a keyboard.</p>
+          <div className="hero-links"><a href="#workflow">See how it works <ArrowRight size={16}/></a><a href="#waitlist">Get early access</a></div>
         </div>
         <button className="hero-visual" type="button" aria-label="Open an enlarged AirGap Paste prototype render" onClick={() => setIsProductPreviewOpen(true)}>
-          <img src={productHero960} srcSet={`${productHero480} 480w, ${productHero960} 960w, ${productHero} 1698w`} sizes="(max-width: 760px) calc(100vw - 32px), 55vw" width={1698} height={926} fetchPriority="high" alt="AirGap Paste desktop controller with a broad milky-white sculpted SEND button, continuous green halo, silky-black lower enclosure, Wi-Fi-to-USB one-way transfer mark, and embossed AIRGAP PASTE name." />
-          <div className="visual-label visual-label--top">Desktop enclosure<br /><strong>Ø 68 × 28 mm · Sculpted 3D Printed</strong></div>
+          <img src={productHero960} srcSet={`${productHero480} 480w, ${productHero960} 960w, ${productHero} 1698w`} sizes="(max-width: 760px) calc(100vw - 32px), 55vw" width={1698} height={926} fetchPriority="high" alt="AirGap Paste desktop controller with a broad milky-white sculpted SEND button, continuous green halo, silky-black lower enclosure, Bluetooth to USB mark, and embossed AIRGAP PASTE name." />
+          <div className="visual-label visual-label--top">Prototype render<br /><strong>Ø 68 × 28 mm · Sculpted 3D Printed</strong></div>
           <div className="visual-label visual-label--bottom"><span className="status-dot status-dot--green status-dot--pulse" /> Green Halo · Blinks when ready to press</div>
           <span className="visual-expand">Click to enlarge</span>
         </button>
         <div className="hero-conversion">
           <ul className="hero-signals" aria-label="Key product principles">
-            <li><LockKey size={17} /> No target network</li>
-            <li><Keyboard size={17} /> Genuine USB keyboard · zero drivers</li>
-            <li><Fingerprint size={17} /> Physical SEND confirmation</li>
+            <li><LockKey size={17} /> Target can stay offline</li>
+            <li><Keyboard size={17} /> No target app</li>
+            <li><Fingerprint size={17} /> Physical SEND button</li>
           </ul>
-          <p className="hero-conversion__label">Get Batch 1 priority access & early discount</p>
+          <p className="hero-conversion__label">Hear when the first units are available</p>
           <WaitlistForm />
-          <p className="fine-print">Be first in line for the first production run and early-bird discount. No spam, ever.</p>
+          <p className="fine-print">Free waitlist. No payment or commitment.</p>
         </div>
       </section>
 
@@ -193,42 +202,36 @@ function LandingPage() {
         </div>
       )}
 
-      <section className="proof-bar" aria-label="Product principles">
-        <p><LockKey size={20} /> True physical gap · isolated machine stays offline</p>
-        <p><Keyboard size={20} /> Universal USB keyboard · works in BIOS, Linux, macOS & Windows</p>
-        <p><Fingerprint size={20} /> Zero automatic execution · physical SEND button required</p>
-      </section>
-
-      <section className="transfer-story section-shell" aria-labelledby="transfer-story-heading">
+      <section id="workflow" className="transfer-story section-shell" aria-labelledby="transfer-story-heading">
         <div className="transfer-story__heading">
-          <div><p className="section-kicker">Interactive Architecture</p><h2 id="transfer-story-heading">Online text in. Genuine keystrokes out.</h2></div>
-          <p>The isolated computer never receives a Bluetooth connection or driver installation. It only sees AirGap Paste as a standard USB keyboard after you confirm the transfer physically.</p>
+          <div><p className="section-kicker">Interactive demo · Simulation</p><h2 id="transfer-story-heading">One command, two computers.</h2></div>
+          <p>Try a server status check. Queue the command, focus the target window and tap SEND. You decide when to press Enter.</p>
         </div>
 
         <div className="transfer-interactive-bar">
           <button
             type="button"
             className={`transfer-demo-btn ${interactiveStep > 0 ? "transfer-demo-btn--active" : ""}`}
-            onClick={() => setInteractiveStep(((interactiveStep + 1) % 4) as 0 | 1 | 2 | 3)}
+            disabled={interactiveStep === 2} onClick={() => { setTyped(0); setInteractiveStep(interactiveStep === 1 ? 2 : 1); }}
           >
-            {interactiveStep === 0 && <><Lightning size={16} weight="fill" /> Simulate Transfer · Step 1: Queue text</>}
-            {interactiveStep === 1 && <><Fingerprint size={16} weight="fill" /> Step 2: Press blinking SEND button</>}
-            {interactiveStep === 2 && <><CircleNotch className="spin" size={16} /> Step 3: Typing keystrokes into host...</>}
-            {interactiveStep === 3 && <><CheckCircle size={16} weight="fill" /> Done! Click to replay</>}
+            {interactiveStep === 0 && <><Lightning size={16} weight="fill" /> Queue sample command</>}
+            {interactiveStep === 1 && <><Fingerprint size={16} weight="fill" /> Simulate SEND</>}
+            {interactiveStep === 2 && <><CircleNotch className="spin" size={16} /> Typing…</>}
+            {interactiveStep === 3 && <><CheckCircle size={16} weight="fill" /> Replay demo</>}
           </button>
           <span className="transfer-interactive-hint">
-            {interactiveStep === 0 && "1. Text is buffered securely into the dongle's SRAM over encrypted Bluetooth."}
-            {interactiveStep === 1 && "2. Green halo ring pulses/blinks. Focus target window, then tap button to type."}
-            {interactiveStep === 2 && "3. Keystrokes are paced and typed cleanly into the target terminal/editor."}
-            {interactiveStep === 3 && "Verified keystroke injection with zero network bridge to target."}
+            {interactiveStep === 0 && "Start here. No hardware needed."}
+            {interactiveStep === 1 && "Ready. Choose the target window before pressing SEND."}
+            {interactiveStep === 2 && "The USB keyboard types into the active window."}
+            {interactiveStep === 3 && "Typed. Check the command before pressing Enter."}
           </span>
         </div>
 
         <figure className={`transfer-map transfer-map--step-${interactiveStep}`}>
           <article className="transfer-node transfer-node--source">
-            <div className="transfer-node__top"><Code size={24} weight="thin" /><span>ONLINE + AI</span></div>
-            <strong>Review the script</strong>
-            <div className="transfer-code" aria-hidden="true"><i>#!/bin/sh</i><i>systemctl restart app</i><i>printf "ready\n"</i></div>
+            <div className="transfer-node__top"><Code size={24} weight="thin" /><span>SOURCE</span></div>
+            <strong>Review the command</strong>
+            <div className="transfer-code"><i>{example}</i></div>
             <small>Phone or workstation</small>
           </article>
 
@@ -240,7 +243,7 @@ function LandingPage() {
 
           <article className="transfer-node transfer-node--device">
             <div className="transfer-device-image"><img src={productHero480} width={480} height={262} loading="lazy" decoding="async" alt="AirGap Paste prototype render between an online source and an isolated computer." /></div>
-            <div className="transfer-node__top"><span>AIRGAP PASTE</span><em>Queued</em></div>
+            <div className="transfer-node__top"><span>AIRGAP PASTE</span><em>{["Idle","Ready","Typing","Done"][interactiveStep]}</em></div>
             <strong>Press SEND</strong>
             <span className="transfer-confirm"><Fingerprint size={18} /> Physical confirmation</span>
           </article>
@@ -254,139 +257,75 @@ function LandingPage() {
           <article className="transfer-node transfer-node--target">
             <div className="transfer-node__top"><Desktop size={24} weight="thin" /><span>ISOLATED PC</span></div>
             <strong>Text appears here</strong>
-            <div className="transfer-terminal" aria-hidden="true"><i>$ systemctl restart app</i><i>ready</i><b /></div>
+            <div className="transfer-terminal" aria-hidden="true"><i>$ {example.slice(0, typed)}</i><b /></div>
             <small>No internet required</small>
           </article>
           <figcaption>Reviewed text only · no cloud path to the target · no custom driver</figcaption>
         </figure>
       </section>
 
-      <section className="problem section-shell" aria-labelledby="problem-heading">
-        <div><p className="section-kicker">The problem</p><h2 id="problem-heading">A long command is not a copy/paste problem when paste does not exist.</h2></div>
-        <div className="problem-copy"><p>Isolated workstations protect critical environments. They also turn an AI-generated command, a configuration block, or a small script into a slow, error-prone retyping task.</p><p>AirGap Paste is being designed to keep the familiar keyboard workflow—while putting a deliberate physical decision between the source text and the focused window.</p></div>
-      </section>
-
       <section id="use-cases" className="use-cases section-shell" aria-labelledby="use-cases-heading">
         <div className="use-cases__intro">
-          <div><p className="section-kicker">Everyday Utility</p><h2 id="use-cases-heading">Built for every screen where copy-paste stops.</h2></div>
-          <p>Whether you manage homelabs, troubleshoot remote servers, work in air-gapped security labs, or navigate locked-down enterprise laptops—AirGap Paste types your text accurately without network exposure.</p>
+          <div><p className="section-kicker">Use cases</p><h2 id="use-cases-heading">Skip the retyping.</h2></div>
+          <p>Take a command from a runbook or a configuration from your laptop to a console with no shared clipboard.</p>
         </div>
         <div className="use-cases__grid">
           <article>
             <HardDrives size={30} weight="thin" />
             <span>01</span>
-            <h3>Homelabs & Headless Servers</h3>
-            <p>Paste initial Wi-Fi passwords, SSH keys, and network configs into fresh Raspberry Pis, mini-PCs, or NAS appliances without hunting for a spare monitor and keyboard.</p>
+            <h3>Homelabs & servers</h3>
+            <p>Type a long network configuration into a mini PC or Raspberry Pi during first setup.</p>
           </article>
           <article>
             <Terminal size={30} weight="thin" />
             <span>02</span>
-            <h3>Hypervisors, VMs & Remote KVMs</h3>
-            <p>Type directly into Proxmox, VMware ESXi, iLO/iDRAC, and out-of-band VNC management consoles where clipboard redirection is notoriously broken or disabled.</p>
+            <h3>VM consoles</h3>
+            <p>Plug into the computer running your Proxmox or KVM viewer. Focus the console and check that it accepts keyboard input.</p>
           </article>
           <article>
             <LockKey size={30} weight="thin" />
             <span>03</span>
-            <h3>Locked Enterprise & Bastion Laptops</h3>
-            <p>Safely transfer complex AI prompts, code blocks, or tokens from your phone or personal device into corporate workstations that block USB storage and cloud clipboard sync.</p>
+            <h3>Recovery & field service</h3>
+            <p>Bring a diagnostic command from your phone to a recovery screen without installing an app on the target.</p>
           </article>
           <article>
             <ShieldCheck size={30} weight="thin" />
             <span>04</span>
-            <h3>Air-Gapped Systems & Crypto Wallets</h3>
-            <p>Move signed offline transactions, recovery seed verification scripts, and isolated forensic commands with absolute zero network bridge and zero clipboard telemetry.</p>
+            <h3>Isolated labs & maintenance</h3>
+            <p>Review an AI-generated script on your online laptop. Type it into a blank editor on an approved workstation on an offline LAN.</p>
           </article>
         </div>
-        <p className="use-cases__policy"><ShieldCheck size={18} /> Compatible with any computer or appliance that accepts a standard USB HID keyboard.</p>
+        <p className="use-cases__policy"><ShieldCheck size={18} /> Use only where local policy permits Bluetooth accessories and external USB keyboards.</p>
       </section>
 
-      <section id="workflow" className="workflow section-shell" aria-labelledby="workflow-heading">
-        <div className="section-heading"><p className="section-kicker">Three deliberate steps</p><h2 id="workflow-heading">Review before the text reaches the target.</h2></div>
-        <div className="steps">
-          <article><span>01</span><ClipboardText size={38} weight="thin" /><h3>Queue</h3><p>Send reviewed text from an online workstation or phone to the device buffer.</p></article>
-          <article><span>02</span><ShieldCheck size={38} weight="thin" /><h3>Position</h3><p>Choose the intended window on the isolated machine before anything types.</p></article>
-          <article><span>03</span><Fingerprint size={38} weight="thin" /><h3>Confirm</h3><p>Press the physical SEND button to start keyboard input—never automatically.</p></article>
-        </div>
-        <div className="flow-line" aria-hidden="true"><span>Online workstation or phone</span><ArrowRight /><span>AirGap Paste</span><ArrowRight /><span>Isolated computer</span></div>
-      </section>
-
-      <section id="specs" className="specs section-shell" aria-labelledby="specs-heading">
-        <div className="specs__heading">
-          <div>
-            <p className="section-kicker">Hardware Specifications</p>
-            <h2 id="specs-heading">Open silicon. Zero host drivers.</h2>
-          </div>
-          <p>Engineered around reliable, field-tested components. AirGap Paste appears strictly as a generic USB keyboard to the target machine—no special drivers, no mass storage risk, and zero host network access.</p>
-        </div>
-        <div className="specs-grid">
-          <article>
-            <Cpu size={26} />
-            <h4>Controller MCU</h4>
-            <p>Espressif ESP32-S3 (Dual-Core Xtensa LX7 @ 240 MHz) with native USB OTG.</p>
-          </article>
-          <article>
-            <Keyboard size={26} />
-            <h4>Host USB Output</h4>
-            <p>Standard USB HID Keyboard. Compatible with BIOS/UEFI, Linux, macOS, Windows, FreeBSD, and Android.</p>
-          </article>
-          <article>
-            <Bluetooth size={26} />
-            <h4>Wireless Input</h4>
-            <p>Bluetooth 5.0 Low Energy with LE Secure Connections and AES-128 encryption.</p>
-          </article>
-          <article>
-            <Fingerprint size={26} />
-            <h4>Physical Confirmation</h4>
-            <p>Tactile microswitch SEND button. Keystrokes are physically held in buffer until pressed.</p>
-          </article>
-          <article>
-            <ShieldCheck size={26} />
-            <h4>Security Architecture</h4>
-            <p>Dynamic Push-to-Pair confirmation, HMAC-SHA256 challenge-response, and SHA-256 integrity validation.</p>
-          </article>
-          <article>
-            <Code size={26} />
-            <h4>Buffer & Pacing</h4>
-            <p>16 KB protected SRAM review buffer with controlled debounce and typing pacing.</p>
-          </article>
-        </div>
-      </section>
-
-      <section className="command section-shell" aria-labelledby="command-heading">
-        <div className="command-copy"><p className="section-kicker">Built for the awkward part</p><h2 id="command-heading">Long commands. Config blocks. Reviewed scripts.</h2><p>Move the exact text you have reviewed, not an approximation you have retyped under pressure. US ASCII is automatic; the working prototype also supports tested Unicode input on Linux and macOS.</p><a href="#safety" className="text-link">See safety boundaries <ArrowRight size={17} /></a></div>
-        <pre aria-label="Example reviewed deployment script"><code><em>01</em> # reviewed-deploy.sh{`\n`}<em>02</em> set -euo pipefail{`\n`}<em>03</em>{`\n`}<em>04</em> export TARGET_ENV=staging{`\n`}<em>05</em> ./deploy --verify --no-input{`\n`}<em>06</em> printf "Deployment prepared\n"</code></pre>
+      <section id="specs" className="compat section-shell">
+        <p className="section-kicker">Compatibility</p><h2>Will it work with my setup?</h2>
+        <dl>{[
+          ["Sending device", "Use a Bluetooth laptop or Android phone with Web Bluetooth in Chrome or Edge. Check support in the editor before ordering. Safari and iPhone are outside the current support list."],
+          ["Receiving computer", "Requires USB keyboard input. Prototype tested on Windows, macOS and Linux. Check VM focus and USB permissions first."],
+          ["Keyboard layout", "Use US QWERTY for ASCII. Run the keyboard test in a blank editor to check symbols. Unicode requires additional OS input settings."],
+          ["Transfer limits", "Up to 16 KB of text. Single-line commands do not add Enter. No file transfer or screen sharing."]
+        ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <a className="text-link" href={editorUrl}>Try the simulator or check your browser <ArrowRight size={17}/></a>
       </section>
 
       <section id="safety" className="safety section-shell" aria-labelledby="safety-heading">
-        <div className="safety-title"><p className="section-kicker">Safety and fidelity, by design</p><h2 id="safety-heading">Designed to make intent visible.</h2></div>
+        <div className="safety-title"><p className="section-kicker">Safety</p><h2 id="safety-heading">Before you press SEND</h2></div>
         <div className="safety-grid">
-          <article><Code size={27} /><h3>Queued, not immediate</h3><p>Text should remain buffered until you are ready at the target computer.</p></article>
+          <article><Code size={27} /><h3>Queued, not immediate</h3><p>Focus the correct window. Tap SEND to type and tap again to stop. The latest firmware expires queued text after 60 seconds.</p></article>
           <article><Keyboard size={27} /><h3>No automatic Enter</h3><p>Single-line commands type without appending Enter. You remain in control of execution.</p></article>
           <article><Warning size={27} /><h3>Scripts need context</h3><p>Line breaks can execute commands in a terminal. Use a text editor or a reviewed shell workflow.</p></article>
-          <article><CheckCircle size={27} /><h3>Planned integrity signals</h3><p>Character counts, SHA-256 fingerprints, packet sequencing, and device-ready/error states are planned for validation.</p></article>
+          <article><CheckCircle size={27} /><h3>Pair in a trusted place</h3><p>Bluetooth carries text into the USB keyboard. First pairing cannot independently verify device identity. Avoid passwords, private keys and recovery phrases.</p></article>
         </div>
-      </section>
-
-      <section className="roadmap section-shell" aria-labelledby="roadmap-heading">
-        <div><p className="section-kicker">What happens next</p><h2 id="roadmap-heading">From prototype enclosure to a credible hardware launch.</h2></div>
-        <ol><li><span>Now</span><strong>Prototype validation</strong><p>Confirm USB HID, Bluetooth transfer, physical confirmation, and layout behavior.</p></li><li><span>Next</span><strong>Field feedback</strong><p>Put the workflow in front of developers, sysadmins, and lab operators.</p></li><li><span>Then</span><strong>Production pre-launch</strong><p>Publish transparent build status, reward details, and a realistic production plan.</p></li></ol>
-      </section>
-
-      <section id="build-update" className="build-update section-shell" aria-labelledby="build-update-heading">
-        <div className="build-update__heading"><p className="section-kicker">Build update · July 2026</p><h2 id="build-update-heading">The hardware prototype works. The enclosure is being made.</h2><p>We are sharing the current state before crowdfunding: proven behavior, the physical work still in progress, and no promises beyond what has been tested.</p></div>
-        <div className="build-update__grid">
-          <article><CheckCircle size={28} weight="thin" /><p>Validated now</p><h3>End-to-end transfer</h3><span>Bluetooth pairing, encrypted text transfer, a physical SEND action, and USB keyboard output work on the prototype.</span></article>
-          <article><Keyboard size={28} weight="thin" /><p>Tested now</p><h3>USB 2.0 + USB 3.0 hosts</h3><span>Successful hands-on tests through USB 2.0 and USB 3.0 ports on macOS, Linux, and Windows.</span></article>
-          <article><Factory size={28} weight="thin" /><p>Working on now</p><h3>Prototype case</h3><span>I’m currently working on the prototype case for fit, feel, illumination diffusion, and field testing.</span></article>
-        </div>
-        <p className="build-update__note"><strong>What this is not yet:</strong> a finished retail product. Pricing, delivery timing, and final production specifications will be published only after enclosure and field validation.</p>
       </section>
 
       <section id="faq" className="faq section-shell" aria-labelledby="faq-heading">
-        <div><p className="section-kicker">FAQ</p><h2 id="faq-heading">The useful constraints.</h2></div>
+        <div><p className="section-kicker">FAQ</p><h2 id="faq-heading">Common questions</h2></div>
         <div className="faq-list">
+          <details><summary>How much will it cost?</summary><p>Pricing and shipping dates are pending field tests and production quotes. Joining the waitlist is free.</p></details>
+          <details><summary>What’s inside?</summary><p>ESP32-S3, Bluetooth LE input and USB HID keyboard output. The firmware checks transfer length and SHA-256 before accepting a physical SEND.</p></details>
           <details><summary>Is AirGap Paste a finished product?</summary><p>Not yet. AirGap Paste is in active prototype testing and this is a pre-launch waitlist. The enclosure shown is the intended Ø 68 × 28 mm precision 3D-printed desktop controller with a removable milky-white halo SEND button, embossed AIRGAP PASTE name, and silky-black lower enclosure.</p></details>
-          <details><summary>Does it automatically run a command?</summary><p>No. The intended default is text-only input. A physical confirmation starts typing, and the device does not append Enter to single-line commands.</p></details>
+          <details><summary>Does it automatically run a command?</summary><p>Command mode types one line without appending Enter. In Text mode each line break sends Enter and can run a command immediately.</p></details>
           <details><summary>Does the target computer need a driver?</summary><p>No custom driver is intended on the target computer. AirGap Paste is being designed to appear as a standard USB HID keyboard, using the keyboard support already built into the operating system.</p></details>
           <details><summary>Can it transfer multi-line scripts?</summary><p>That is an intended workflow for text editors and reviewed shell inputs. Because a line break may execute a terminal command, the focused application and process remain your responsibility.</p></details>
           <details><summary>Can it type accented or other Unicode characters?</summary><p>The current prototype has been tested on Linux and macOS. For macOS, add and select the Unicode Hex Input source before transferring Unicode text; the app shows this setup hint when macOS is selected.</p></details>
@@ -394,7 +333,7 @@ function LandingPage() {
       </section>
 
       <section id="waitlist" className="waitlist section-shell" aria-labelledby="waitlist-heading">
-        <div><p className="section-kicker">First Production Run</p><h2 id="waitlist-heading">Join the Batch 1 early access list for priority pre-order pricing.</h2></div>
+        <div><p className="section-kicker">Availability</p><h2 id="waitlist-heading">Get launch pricing and release updates.</h2></div>
         <WaitlistForm compact />
       </section>
 
@@ -437,10 +376,4 @@ function LandingPage() {
   );
 }
 
-function App() {
-  return window.location.pathname.replace(/\/+$/, "") === "/app"
-    ? <Suspense fallback={<main className="app-loading">Loading the editor…</main>}><EditorApp /></Suspense>
-    : <LandingPage />;
-}
-
-export default App;
+export default LandingPage;

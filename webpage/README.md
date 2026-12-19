@@ -41,3 +41,9 @@ The `/app` editor uses protocol v3 and must be released with matching firmware. 
 - Configure an authorized custom domain before public launch.
 - Add a transactional email provider and double opt-in before sending campaigns; this v1 stores signups only.
 - Keep Firebase Admin credentials out of browser environment variables and source control. `.env.local` contains only public Firebase web configuration and the public reCAPTCHA site key, and is ignored by Git.
+
+## Split hosting
+
+Run `npm test` from webpage to test and build both origins. For local development use `npm run dev` and open /editor.html for the editor. Production /app clears old browser credentials and navigates to the HTTPS editor. Never copy editor credentials to the marketing origin.
+
+Deploy the editor first with `firebase deploy --only hosting:airgap-paste-editor --project airgap-paste`. Check the simulator and CSP at https://airgap-paste-editor.web.app/ before releasing the landing site with `firebase deploy --only hosting:airgap-paste --project airgap-paste`. The latter retains the existing /waitlist function rewrite. The editor build uses no remote fonts, analytics or Firebase client. Browser network connections via fetch and WebSockets are disabled by its hosting CSP.

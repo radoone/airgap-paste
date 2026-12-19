@@ -1,7 +1,8 @@
+import { clearSavedPairing as resetKeys } from "./pairing";
 import { afterEach, describe, expect, it } from "vitest";
 import { MAX_TRANSFER_BYTES, SimulatedTransport, validateTransferText } from "./transport";
 
-afterEach(() => localStorage.clear());
+afterEach(() => { resetKeys(); localStorage.clear(); });
 
 describe("SimulatedTransport", () => {
   it("requires a connection and progresses through queue and confirmation", async () => {

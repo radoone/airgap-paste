@@ -1,3 +1,4 @@
+import { clearSavedPairing as resetKeys, savePairingToken as seedPairing } from "./pairing";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -10,7 +11,7 @@ vi.mock("@uiw/react-codemirror", () => ({
 
 import EditorApp from "./EditorApp";
 
-afterEach(() => { cleanup(); localStorage.clear(); });
+afterEach(() => { cleanup(); resetKeys(); localStorage.clear(); });
 
 describe("EditorApp", () => {
   it("preserves the editor text when switching syntax language", () => {
@@ -64,7 +65,7 @@ describe("EditorApp", () => {
   });
 
   it("allows forgetting a paired device", async () => {
-    localStorage.setItem("airgap_pairing_token", "0123456789abcdef0123456789abcdef");
+    seedPairing( "0123456789abcdef0123456789abcdef", "test");
     render(<EditorApp />);
 
     const forgetBtn = screen.getByRole("button", { name: "Forget paired device" });
@@ -94,9 +95,23 @@ describe("EditorApp", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Queue transfer" }));
 
     expect(await screen.findByRole("button", { name: "Simulate physical confirmation" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Reviewed transfer summary" })).toHaveTextContent("docker compose up -d --build");
+    expect(screen.getByRole("region", { name: "Reviewed transfer summary" })).toHaveTextContent("systemctl status nginx");
     fireEvent.change(screen.getByRole("textbox", { name: "Transfer text" }), { target: { value: "changed after queue" } });
-    expect(screen.getByRole("region", { name: "Reviewed transfer summary" })).toHaveTextContent("docker compose up -d --build");
+    expect(screen.getByRole("region", { name: "Reviewed transfer summary" })).toHaveTextContent("systemctl status nginx");
     expect(screen.getByText(/This will simulate typing the reviewed text/i)).toBeInTheDocument();
+  });
+
+  it("requires fresh consent after editing text with control keys", async () => {
+    render(<EditorApp />);
+    fireEvent.click(screen.getByText("Run simulator"));
+    const queue = await screen.findByText("Queue transfer");
+    fireEvent.change(screen.getByLabelText("Transfer type"), {target: {value:"text"}});
+    const editor = screen.getByLabelText("Transfer text");
+    fireEvent.change(editor, {target: {value:"first\nsecond\tvalue"}});
+    expect(queue).toBeDisabled();
+    fireEvent.click(screen.getByLabelText(/I reviewed these keystrokes/));
+    expect(queue).toBeEnabled();
+    fireEvent.change(editor, {target: {value:"other\ntext"}});
+    expect(queue).toBeDisabled();
   });
 });

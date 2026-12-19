@@ -37,15 +37,15 @@ export function authenticationMessage(role: "device" | "client", clientId: strin
   return `airgap-v3 ${role} ${clientId} ${clientNonce} ${deviceNonce}`;
 }
 
-export async function signAuthentication(token: string, message: string): Promise<string> {
-  const key = await crypto.subtle.importKey("raw", encoder.encode(token), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+export async function signAuthentication(token: string | CryptoKey, message: string): Promise<string> {
+  const key = typeof token === "string" ? await crypto.subtle.importKey("raw", encoder.encode(token), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]) : token;
   return bytesToHex(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(message))));
 }
 
-export async function verifyAuthentication(token: string, message: string, proof: string): Promise<boolean> {
+export async function verifyAuthentication(token: string | CryptoKey, message: string, proof: string): Promise<boolean> {
   if (!/^[0-9a-f]{64}$/.test(proof)) return false;
   const signature = Uint8Array.from(proof.match(/../g)!, pair => Number.parseInt(pair, 16));
-  const key = await crypto.subtle.importKey("raw", encoder.encode(token), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  const key = typeof token === "string" ? await crypto.subtle.importKey("raw", encoder.encode(token), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]) : token;
   return crypto.subtle.verify("HMAC", key, signature, encoder.encode(message));
 }
 

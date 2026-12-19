@@ -16,7 +16,7 @@ export interface TransferTransport {
 
 const HEARTBEAT_INTERVAL_MS = 20_000;
 const HEARTBEAT_TIMEOUT_MS = 10_000;
-const CONFIRMATION_TIMEOUT_MS = 5 * 60_000;
+const CONFIRMATION_TIMEOUT_MS = 60_000;
 const TYPING_INACTIVITY_MS = 90_000;
 const decoder = new TextDecoder();
 
@@ -184,14 +184,12 @@ export class WebBluetoothTransport implements TransferTransport {
       await this.write(`AUTH3 ${clientProof}`);
       await this.waitFor(msg => msg === "OK AUTH3", 10_000);
       this.assertSession(session);
-      // A legacy v2 token is pinned only after successful mutual verification.
-      savePairingToken(savedToken, deviceId);
       return;
     }
     await this.write(`PAIR3 ${clientId} ${clientNonce}`);
     await this.waitFor(msg => msg === "PAIR_WAIT 30", 10_000);
     this.assertSession(session);
-    this.updateStage("pairing", "Press the button on your AirGap Paste to authorize first-time pairing.");
+    this.updateStage("pairing", "Only pair in a trusted place. Hold SEND for two seconds, then release within 30 seconds.");
     const response = await this.waitFor(msg => msg.startsWith("PAIR_OK3 "), 35_000);
     const [, token, deviceNonce, proof, extra] = response.split(" ");
     if (extra || !/^[0-9a-f]{32}$/.test(token) || !await verifyAuthentication(token, authenticationMessage("device", clientId, clientNonce, deviceNonce), proof)) {
