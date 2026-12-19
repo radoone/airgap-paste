@@ -231,19 +231,6 @@ footer { width:min(1180px,calc(100% - 48px)); margin:auto; padding:34px 0 45px; 
   .queued-review > code { font-size:12px; }
 }
 
-/* Interactive Architecture Demo Bar */
-.transfer-interactive-bar { display:flex; align-items:center; gap:16px; margin-bottom:16px; flex-wrap:wrap; }
-.transfer-demo-btn { display:inline-flex; align-items:center; gap:8px; padding:9px 14px; border:1px solid var(--line); background:#1a1b1d; color:var(--ink); font:700 11px "DM Mono",monospace; cursor:pointer; transition:all .2s ease; }
-.transfer-demo-btn:hover { border-color:var(--orange); color:var(--orange); }
-.transfer-demo-btn--active { border-color:var(--orange); background:rgba(243,87,56,.12); color:#ff9a83; }
-.transfer-interactive-hint { color:#8f9093; font:11px/1.4 "DM Mono",monospace; }
-
-/* Interactive Map Simulation Step Overrides */
-.transfer-map--step-1 .transfer-node--device .transfer-confirm { border-color:var(--orange); box-shadow:0 0 20px rgba(243,87,56,.6); animation:none; }
-.transfer-map--step-2 .transfer-node--device { outline:1px solid var(--orange); }
-.transfer-map--step-2 .transfer-link--usb .transfer-packet, .transfer-map--step-3 .transfer-link--usb .transfer-packet { opacity:1; }
-.transfer-map--step-3 .transfer-terminal { border-color:#91d1a8; }
-
 /* Hardware Specifications Section */
 .specs { padding:100px 0; border-top:1px solid var(--line); }
 .specs__heading { display:grid; grid-template-columns:1fr 1fr; gap:80px; align-items:end; margin-bottom:50px; }

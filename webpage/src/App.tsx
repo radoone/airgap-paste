@@ -3,18 +3,12 @@ import CookieConsent, { getCookieConsentValue, resetCookieConsentValue } from "r
 import {
   ArrowDownRight,
   ArrowRight,
-  Bluetooth,
   CheckCircle,
   CircleNotch,
-  ClipboardText,
   Code,
-  Cpu,
-  Desktop,
   Fingerprint,
-  Factory,
   HardDrives,
   Keyboard,
-  Lightning,
   LockKey,
   ShieldCheck,
   Terminal,
@@ -28,6 +22,7 @@ import productHero480 from "./assets/airgap-paste-hero-480.webp";
 import productHero960 from "./assets/airgap-paste-hero-960.webp";
 import transferMark from "./assets/airgap-transfer-mark.webp";
 import "./styles.css";
+import TransferDemo from "./TransferDemo";
 
 type FormStatus = "idle" | "submitting" | "success" | "error";
 
@@ -115,19 +110,11 @@ function WaitlistForm({ compact = false }: { compact?: boolean }) {
 function LandingPage() {
   const [isProductPreviewOpen, setIsProductPreviewOpen] = useState(false);
   const [cookieBannerRevision, setCookieBannerRevision] = useState(0);
-  const [interactiveStep, setInteractiveStep] = useState<0 | 1 | 2 | 3>(0);
-  const [typed, setTyped] = useState(0);
-  const example = "systemctl status nginx";
-  useEffect(() => {
-    if (interactiveStep !== 2) return;
-    if (typed >= example.length) { setInteractiveStep(3); return; }
-    const timer = window.setTimeout(() => setTyped(n => n + 1), 65);
-    return () => clearTimeout(timer);
-  }, [interactiveStep, typed]);
   const closePreviewRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const onHashChange = () => document.querySelector(window.location.hash)?.scrollIntoView({ behavior: "smooth" });
+    const onHashChange = () => document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    onHashChange();
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
@@ -202,67 +189,7 @@ function LandingPage() {
         </div>
       )}
 
-      <section id="workflow" className="transfer-story section-shell" aria-labelledby="transfer-story-heading">
-        <div className="transfer-story__heading">
-          <div><p className="section-kicker">Interactive demo · Simulation</p><h2 id="transfer-story-heading">One command, two computers.</h2></div>
-          <p>Try a server status check. Queue the command, focus the target window and tap SEND. You decide when to press Enter.</p>
-        </div>
-
-        <div className="transfer-interactive-bar">
-          <button
-            type="button"
-            className={`transfer-demo-btn ${interactiveStep > 0 ? "transfer-demo-btn--active" : ""}`}
-            disabled={interactiveStep === 2} onClick={() => { setTyped(0); setInteractiveStep(interactiveStep === 1 ? 2 : 1); }}
-          >
-            {interactiveStep === 0 && <><Lightning size={16} weight="fill" /> Queue sample command</>}
-            {interactiveStep === 1 && <><Fingerprint size={16} weight="fill" /> Simulate SEND</>}
-            {interactiveStep === 2 && <><CircleNotch className="spin" size={16} /> Typing…</>}
-            {interactiveStep === 3 && <><CheckCircle size={16} weight="fill" /> Replay demo</>}
-          </button>
-          <span className="transfer-interactive-hint">
-            {interactiveStep === 0 && "Start here. No hardware needed."}
-            {interactiveStep === 1 && "Ready. Choose the target window before pressing SEND."}
-            {interactiveStep === 2 && "The USB keyboard types into the active window."}
-            {interactiveStep === 3 && "Typed. Check the command before pressing Enter."}
-          </span>
-        </div>
-
-        <figure className={`transfer-map transfer-map--step-${interactiveStep}`}>
-          <article className="transfer-node transfer-node--source">
-            <div className="transfer-node__top"><Code size={24} weight="thin" /><span>SOURCE</span></div>
-            <strong>Review the command</strong>
-            <div className="transfer-code"><i>{example}</i></div>
-            <small>Phone or workstation</small>
-          </article>
-
-          <div className="transfer-link transfer-link--bluetooth" aria-hidden="true">
-            <span className="transfer-link__track"><i className="transfer-packet" /></span>
-            <Bluetooth size={24} weight="thin" />
-            <small>Bluetooth text</small>
-          </div>
-
-          <article className="transfer-node transfer-node--device">
-            <div className="transfer-device-image"><img src={productHero480} width={480} height={262} loading="lazy" decoding="async" alt="AirGap Paste prototype render between an online source and an isolated computer." /></div>
-            <div className="transfer-node__top"><span>AIRGAP PASTE</span><em>{["Idle","Ready","Typing","Done"][interactiveStep]}</em></div>
-            <strong>Press SEND</strong>
-            <span className="transfer-confirm"><Fingerprint size={18} /> Physical confirmation</span>
-          </article>
-
-          <div className="transfer-link transfer-link--usb" aria-hidden="true">
-            <span className="transfer-link__track"><i className="transfer-packet" /></span>
-            <Keyboard size={24} weight="thin" />
-            <small>USB keyboard</small>
-          </div>
-
-          <article className="transfer-node transfer-node--target">
-            <div className="transfer-node__top"><Desktop size={24} weight="thin" /><span>ISOLATED PC</span></div>
-            <strong>Text appears here</strong>
-            <div className="transfer-terminal" aria-hidden="true"><i>$ {example.slice(0, typed)}</i><b /></div>
-            <small>No internet required</small>
-          </article>
-          <figcaption>Reviewed text only · no cloud path to the target · no custom driver</figcaption>
-        </figure>
-      </section>
+      <TransferDemo />
 
       <section id="use-cases" className="use-cases section-shell" aria-labelledby="use-cases-heading">
         <div className="use-cases__intro">
